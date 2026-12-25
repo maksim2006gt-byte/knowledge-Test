@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Knowledge Test</title>
+
+<style>
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    font-family:Arial,sans-serif;
+    color:white;
+    min-height:100vh;
+    background:linear-gradient(135deg,
+    #080808,#250012,#370b51,#100015);
+    background-attachment:fixed;
+}
+
+header{
+    text-align:center;
+    padding:25px;
+    font-size:30px;
+    font-weight:bold;
+    background:#0009;
+    backdrop-filter:blur(15px);
+}
+
+nav{
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:10px;
+    padding:15px;
+}
+
+button{
+    cursor:pointer;
+    border:none;
+    color:white;
+    background:linear-gradient(135deg,#a80035,#7026bc);
+    padding:13px 22px;
+    border-radius:12px;
+    font-size:16px;
+    transition:.2s;
+}
+
+button:hover{
+    transform:scale(1.03);
+    filter:brightness(1.2);
+}
+
+button:disabled{
+    opacity:.4;
+    cursor:not-allowed;
+}
+
+main{
+    max-width:1100px;
+    margin:auto;
+    padding:20px;
+}
+
+.panel{
+    background:rgba(15,10,23,.85);
+    border:1px solid #ffffff25;
+    border-radius:22px;
+    padding:25px;
+    margin-bottom:20px;
+    backdrop-filter:blur(12px);
+    box-shadow:0 5px 25px #0005;
+    position:relative;
+    overflow:hidden;
+}
+
+h1,h2,h3{
+    margin-top:0;
+}
+
+select,input{
+    width:100%;
+    padding:14px;
+    margin:8px 0 15px;
+    border:1px solid #ffffff35;
+    border-radius:12px;
+    background:#17121f;
+    color:white;
+    font-size:16px;
+}
+
+label{
+    display:block;
+    margin-top:10px;
+}
+
+.hidden{
+    display:none!important;
+}
+
+.stats{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
+}
+
+.stat{
+    padding:18px;
+    text-align:center;
+    border-radius:16px;
+    background:#ffffff0b;
+    border:1px solid #ffffff20;
+}
+
+.number{
+    font-size:32px;
+    color:#dc99ff;
+    font-weight:bold;
+}
+
+.correct{
+    border-color:#38dc83;
+    background:#123e2a;
+}
+
+.wrong{
+    border-color:#ff4267;
+    background:#421521;
+}
+
+.progress{
+    height:9px;
+    background:#ffffff20;
+    border-radius:20px;
+    overflow:hidden;
+    margin:15px 0;
+}
+
+#bar{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,#ff164f,#ad5bff);
+    transition:.3s;
+}
+
+#snow{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    overflow:hidden;
+    z-index:999;
+}
+
+.flake{
+    position:absolute;
+    top:-40px;
+    animation:fall linear infinite;
+}
+
+@keyframes fall{
+    to{
+        transform:translate(50px,110vh) rotate(360deg);
+    }
+}
+
+.drift{
+    position:absolute;
+    bottom:0;
+    left:0;
+    width:100%;
+    height:7px;
+    background:#e8eaff;
+    border-radius:50% 50% 0 0;
+    opacity:.65;
+    pointer-events:none;
+}
+
+#result{
+    font-size:22px;
+    text-align:center;
+}
+
+@media(max-width:700px){
+    main{padding:10px}
+    .panel{padding:17px}
+    .stats{grid-template-columns:1fr}
+    nav button{flex:1}
+    header{font-size:24px}
+}
+</style>
+</head>
+
+<body>
+
+<div id="snow"></div>
+
+<header>❄ Knowledge Test</header>
+
+<nav>
+<button onclick="tab('home')" id="navHome">Главная</button>
+<button onclick="tab('tasks')" id="navTasks">Задания</button>
+<button onclick="tab('errors')" id="navErrors">Ошибки</button>
+<button onclick="tab('settings')" id="navSettings">Настройки</button>
+</nav>
+
+<main>
+
+<section id="home">
+
+<div class="panel">
+<h2 id="homeTitle">Проверка знаний</h2>
+
+<label id="classLabel">Класс</label>
+<select id="grade"></select>
+
+<label id="subjectLabel">Предмет</label>
+<select id="subject"></select>
+
+<label id="levelLabel">Сложность</label>
+<select id="level"></select>
+
+<button onclick="startTest()" id="startBtn">
+Начать тест
+</button>
+</div>
+
+<div class="panel">
+<h2 id="statsTitle">Статистика</h2>
+
+<div class="stats">
+<div class="stat">
+<div class="number" id="attempts">0</div>
+<span id="attemptLabel">Попытки</span>
+</div>
+
+<div class="stat">
+<div class="number" id="best">0</div>
+<span id="bestLabel">Лучший балл</span>
+</div>
+
+<div class="stat">
+<div class="number" id="totalErrors">0</div>
+<span id="errorLabel">Ошибки</span>
+</div>
+</div>
+</div>
+
+</section>
+
+<section id="tasks" class="hidden">
+<div class="panel">
+<h2 id="testTitle">Задания</h2>
+
+<div class="progress">
+<div id="bar"></div>
+</div>
+
+<div id="counter"></div>
+</div>
+
+<div id="questions"></div>
+
+<button id="checkBtn" onclick="checkTest()" disabled>
+Проверить
+</button>
+
+<div class="panel hidden" id="result"></div>
+
+<button onclick="tab('home')" id="backBtn">
+На главную
+</button>
+</section>
+
+<section id="errors" class="hidden">
+<div class="panel">
+<h2 id="errorsTitle">Последние ошибки</h2>
+<div id="errorList"></div>
+
+<button onclick="clearErrors()" id="clearBtn">
+Очистить ошибки
+</button>
+</div>
+</section>
+
+<section id="settings" class="hidden">
+<div class="panel">
+
+<h2 id="settingsTitle">Настройки</h2>
+
+<label id="langLabel">Язык</label>
+<select id="language" onchange="changeLanguage()">
+<option value="ru">Русский</option>
+<option value="en">English</option>
+<option value="de">Deutsch</option>
+</select>
+
+<label>
+<input type="checkbox" id="snowOn"
+style="width:auto" onchange="saveSettings()">
+<span id="snowLabel">Падающие снежинки</span>
+</label>
+
+<label>
+<input type="checkbox" id="driftOn"
+style="width:auto" onchange="saveSettings()">
+<span id="driftLabel">Сугробы</span>
+</label>
+
+<label id="speedLabel">Скорость снега</label>
+<input type="range" min="1" max="10"
+id="speed" onchange="saveSettings()">
+
+<label id="themeLabel">Цветовая тема</label>
+<select id="theme" onchange="saveSettings()">
+<option value="purple">Фиолетовая</option>
+<option value="red">Красная</option>
+<option value="black">Чёрная</option>
+</select>
+
+<button onclick="resetAll()" id="resetBtn">
+Сбросить прогресс
+</button>
+
+</div>
+</section>
+
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+
+const translations={
+ru:{
+home:"Главная",tasks:"Задания",errors:"Ошибки",
+settings:"Настройки",title:"Проверка знаний",
+class:"Класс",subject:"Предмет",level:"Сложность",
+start:"Начать тест",stats:"Статистика",
+attempts:"Попытки",best:"Лучший балл",
+error:"Ошибки",check:"Проверить",
+answer:"Твой ответ",right:"Правильный ответ",
+wrong:"Неверно",correct:"Верно",
+mark:"Оценка",back:"На главную",
+last:"Последние ошибки",clear:"Очистить ошибки",
+lang:"Язык",snow:"Падающие снежинки",
+drift:"Сугробы",speed:"Скорость снега",
+theme:"Цветовая тема",reset:"Сбросить прогресс",
+easy:"Лёгкая",medium:"Средняя",hard:"Сложная",
+empty:"Ошибок пока нет",task:"Задание",
+score:"Результат"
+},
+en:{
+home:"Home",tasks:"Tasks",errors:"Mistakes",
+settings:"Settings",title:"Knowledge test",
+class:"Grade",subject:"Subject",level:"Difficulty",
+start:"Start test",stats:"Statistics",
+attempts:"Attempts",best:"Best score",
+error:"Mistakes",check:"Check",
+answer:"Your answer",right:"Correct answer",
+wrong:"Incorrect",correct:"Correct",
+mark:"Grade",back:"Home",
+last:"Recent mistakes",clear:"Clear mistakes",
+lang:"Language",snow:"Falling snow",
+drift:"Snowbanks",speed:"Snow speed",
+theme:"Color theme",reset:"Reset progress",
+easy:"Easy",medium:"Medium",hard:"Hard",
+empty:"No mistakes yet",task:"Task",
+score:"Result"
+},
+de:{
+home:"Start",tasks:"Aufgaben",errors:"Fehler",
+settings:"Einstellungen",title:"Wissenstest",
+class:"Klasse",subject:"Fach",level:"Schwierigkeit",
+start:"Test starten",stats:"Statistik",
+attempts:"Versuche",best:"Bestes Ergebnis",
+error:"Fehler",check:"Prüfen",
+answer:"Deine Antwort",right:"Richtige Antwort",
+wrong:"Falsch",correct:"Richtig",
+mark:"Note",back:"Start",
+last:"Letzte Fehler",clear:"Fehler löschen",
+lang:"Sprache",snow:"Schneeflocken",
+drift:"Schneehaufen",speed:"Schneegeschwindigkeit",
+theme:"Farbthema",reset:"Fortschritt löschen",
+easy:"Leicht",medium:"Mittel",hard:"Schwer",
+empty:"Noch keine Fehler",task:"Aufgabe",
+score:"Ergebnis"
+}
+};
+
+const subjects=[
+["math","Математика","Mathematics","Mathematik"],
+["russian","Русский язык","Russian","Russisch"],
+["literature","Литература","Literature","Literatur"],
+["history","История","History","Geschichte"],
+["geo","География","Geography","Geografie"],
+["biology","Биология","Biology","Biologie"],
+["physics","Физика","Physics","Physik"],
+["chemistry","Химия","Chemistry","Chemie"],
+["english","Английский","English","Englisch"]
+];
+
+let data=JSON.parse(localStorage.getItem("knowledgeData")||"{}");
+
+let settings={
+lang:"ru",snow:true,drift:true,speed:5,theme:"purple",
+...data.settings
+};
+
+let history=data.history||[];
+let attempts=data.attempts||0;
+let best=data.best||0;
+let current=[];
+let finished=false;
+
+function save(){
+localStorage.setItem("knowledgeData",JSON.stringify({
+settings,history,attempts,best
+}));
+}
+
+function t(key){
+return translations[settings.lang][key]||key;
+}
+
+function tab(id){
+document.querySelectorAll("main>section")
+.forEach(s=>s.classList.add("hidden"));
+$(id).classList.remove("hidden");
+if(id==="errors")showErrors();
+if(id==="home")stats();
+}
+
+function stats(){
+$("attempts").textContent=attempts;
+$("best").textContent=best+"/5";
+$("totalErrors").textContent=history.length;
+}
+
+function translate(){
+const map={
+navHome:"home",navTasks:"tasks",navErrors:"errors",
+navSettings:"settings",homeTitle:"title",
+classLabel:"class",subjectLabel:"subject",
+levelLabel:"level",startBtn:"start",
+statsTitle:"stats",attemptLabel:"attempts",
+bestLabel:"best",errorLabel:"error",
+checkBtn:"check",backBtn:"back",
+errorsTitle:"last",clearBtn:"clear",
+settingsTitle:"settings",langLabel:"lang",
+snowLabel:"snow",driftLabel:"drift",
+speedLabel:"speed",themeLabel:"theme",resetBtn:"reset"
+};
+
+Object.entries(map).forEach(([id,key])=>{
+$(id).textContent=t(key);
+});
+
+let old=$("subject").value;
+$("subject").innerHTML="";
+
+subjects.forEach(s=>{
+let o=document.createElement("option");
+o.value=s[0];
+o.textContent=s[{ru:1,en:2,de:3}[settings.lang]];
+$("subject").append(o);
+});
+
+if(old)$("subject").value=old;
+
+let lv=$("level").value;
+$("level").innerHTML="";
+
+["easy","medium","hard"].forEach((k,i)=>{
+$("level").add(new Option(t(k),i));
+});
+
+$("level").value=lv||"0";
+}
+
+for(let i=2;i<=11;i++){
+$("grade").add(new Option(i,i));
+}
+
+$("grade").value=data.grade||6;
+
+/*
+База заданий.
+Каждая запись: вопрос, правильный ответ.
+*/
+const bank={
+russian:[
+["Сколько букв в русском алфавите?","33"],
+["Сколько гласных букв?","10"],
+["Какая часть речи обозначает действие?","глагол"],
+["Какая часть речи обозначает предмет?","существительное"],
+["Как называется противоположное по значению слово?","антоним"],
+["Как называется близкое по значению слово?","синоним"],
+["Сколько падежей в русском языке?","6"],
+["Как называется главная часть слова?","корень"],
+["Какая часть речи обозначает признак предмета?","прилагательное"],
+["Как называется изменение существительных по падежам?","склонение"]
+],
+
+literature:[
+["Кто написал «Дубровский»?","Пушкин"],
+["Кто написал «Муму»?","Тургенев"],
+["Кто написал «Бородино»?","Лермонтов"],
+["Кто написал «Капитанскую дочку»?","Пушкин"],
+["Кто написал «Каштанку»?","Чехов"],
+["Кто написал «Сказку о рыбаке и рыбке»?","Пушкин"],
+["Кто написал «Тараса Бульбу»?","Гоголь"],
+["Кто написал «Бежин луг»?","Тургенев"],
+["Кто написал «Левшу»?","Лесков"],
+["Кто написал «Грозу»?","Островский"]
+],
+
+history:[
+["В каком году крестили Русь?","988"],
+["Кто крестил Русь?","Владимир"],
+["В каком году началась Великая Отечественная война?","1941"],
+["В каком году закончилась Великая Отечественная война?","1945"],
+["Кто был первым русским царём?","Иван Грозный"],
+["В каком году произошла Куликовская битва?","1380"],
+["Кто победил на Куликовом поле?","Дмитрий Донской"],
+["В каком году произошло Ледовое побоище?","1242"],
+["В каком году состоялась первая русская революция?","1905"],
+["Кто был первым человеком в космосе?","Гагарин"]
+],
+
+geo:[
+["Сколько материков на Земле?","6"],
+["Самый большой материк?","Евразия"],
+["Самый большой океан?","Тихий"],
+["Самая высокая гора мира?","Эверест"],
+["Как называется воздушная оболочка Земли?","атмосфера"],
+["Как называется водная оболочка Земли?","гидросфера"],
+["Столица России?","Москва"],
+["Столица Франции?","Париж"],
+["Самый маленький материк?","Австралия"],
+["Как называется прибор для измерения давления?","барометр"]
+],
+
+biology:[
+["Основная единица живого организма?","клетка"],
+["Как называется наука о живых организмах?","биология"],
+["Как называется процесс образования органических веществ на свету?","фотосинтез"],
+["Какой орган перекачивает кровь?","сердце"],
+["Как называется зелёный пигмент растений?","хлорофилл"],
+["Как называется наука о растениях?","ботаника"],
+["Как называется наука о животных?","зоология"],
+["Сколько камер в сердце человека?","4"],
+["Какой газ необходим человеку для дыхания?","кислород"],
+["Как называется наука о грибах?","микология"]
+],
+
+physics:[
+["Единица измерения силы?","ньютон"],
+["Единица измерения массы в СИ?","килограмм"],
+["Единица измерения времени в СИ?","секунда"],
+["Единица измерения температуры в СИ?","кельвин"],
+["Единица измерения работы?","джоуль"],
+["Единица измерения мощности?","ватт"],
+["Единица измерения давления?","паскаль"],
+["Единица измерения силы тока?","ампер"],
+["Единица измерения напряжения?","вольт"],
+["Единица измерения сопротивления?","ом"]
+],
+
+chemistry:[
+["Химическая формула воды?","H2O"],
+["Символ кислорода?","O"],
+["Символ водорода?","H"],
+["Символ углерода?","C"],
+["Символ железа?","Fe"],
+["Символ золота?","Au"],
+["Символ серебра?","Ag"],
+["Символ натрия?","Na"],
+["Символ кальция?","Ca"],
+["Символ меди?","Cu"]
+],
+
+english:[
+["Переведи: cat","кошка"],
+["Переведи: dog","собака"],
+["Переведи: house","дом"],
+["Переведи: book","книга"],
+["Переведи: school","школа"],
+["Переведи: water","вода"],
+["Переведи: sun","солнце"],
+["Переведи: friend","друг"],
+["Переведи: tree","дерево"],
+["Переведи: winter","зима"]
+]
+};
+
+function mathTask(g,l,i){
+let a=g*3+i+2;
+let b=i+2;
+
+if(l===0)return [`${a} + ${b} = ?`,String(a+b)];
+if(l===1)return [`${a} × ${b} = ?`,String(a*b)];
+
+if(g>=7){
+return [`Реши: ${b}x + ${a} = ${b*5+a}`,
+"5"];
+}
+
+return [`(${a} + ${b}) × 2 = ?`,
+String((a+b)*2)];
+}
+
+function startTest(){
+let g=Number($("grade").value);
+let s=$("subject").value;
+let l=Number($("level").value);
+
+data.grade=g;
+save();
+
+current=[];
+finished=false;
+
+let pool=bank[s]||[];
+
+for(let i=0;i<5;i++){
+if(s==="math"){
+current.push(mathTask(g,l,i));
+}else{
+let index=(i+g-2+l*2)%pool.length;
+current.push(pool[index]);
+}
+}
+
+$("questions").innerHTML="";
+$("result").classList.add("hidden");
+$("checkBtn").disabled=true;
+$("checkBtn").classList.remove("hidden");
+
+let name=$("subject").selectedOptions[0].textContent;
+$("testTitle").textContent=g+" — "+name;
+
+current.forEach((q,i)=>{
+let p=document.createElement("div");
+p.className="panel";
+p.id="q"+i;
+
+let h=document.createElement("h3");
+h.textContent=t("task")+" "+(i+1);
+
+let text=document.createElement("p");
+text.textContent=q[0];
+
+let input=document.createElement("input");
+input.id="a"+i;
+input.placeholder=t("answer");
+input.autocomplete="off";
+input.oninput=progress;
+
+p.append(h,text,input);
+$("questions").append(p);
+});
+
+progress();
+tab("tasks");
+}
+
+function progress(){
+let n=0;
+
+for(let i=0;i<5;i++){
+if($("a"+i).value.trim())n++;
+}
+
+$("bar").style.width=(n*20)+"%";
+$("counter").textContent=n+" / 5";
+$("checkBtn").disabled=n!==5||finished;
+}
+
+function normalize(s){
+return s.toLowerCase().trim()
+.replace(/ё/g,"е")
+.replace(/[.!?]/g,"")
+.replace(/\s+/g," ");
+}
+
+function checkTest(){
+if(finished)return;
+finished=true;
+
+let score=0;
+
+current.forEach((q,i)=>{
+let answer=$("a"+i).value;
+let ok=normalize(answer)===normalize(q[1]);
+
+$("a"+i).disabled=true;
+$("q"+i).classList.add(ok?"correct":"wrong");
+
+let feedback=document.createElement("p");
+
+if(ok){
+score++;
+feedback.textContent="✓ "+t("correct");
+}else{
+feedback.textContent="✗ "+t("right")+": "+q[1];
+
+history.unshift({
+question:q[0],
+answer,
+right:q[1],
+date:new Date().toLocaleString()
+});
+}
+
+$("q"+i).append(feedback);
+});
+
+history=history.slice(0,200);
+
+let mark=score===5?5:score===4?4:score===3?3:2;
+
+attempts++;
+best=Math.max(best,score);
+save();
+
+$("result").classList.remove("hidden");
+$("result").textContent=
+t("score")+": "+score+"/5 — "+t("mark")+": "+mark;
+
+$("checkBtn").classList.add("hidden");
+$("result").scrollIntoView({behavior:"smooth"});
+}
+
+function showErrors(){
+let list=$("errorList");
+list.innerHTML="";
+
+if(!history.length){
+list.textContent=t("empty");
+return;
+}
+
+history.forEach(e=>{
+let p=document.createElement("div");
+p.className="panel wrong";
+
+let h=document.createElement("h3");
+h.textContent=e.question;
+
+let a=document.createElement("p");
+a.textContent=t("answer")+": "+e.answer;
+
+let b=document.createElement("p");
+b.textContent=t("right")+": "+e.right;
+
+let d=document.createElement("small");
+d.textContent=e.date;
+
+p.append(h,a,b,d);
+list.append(p);
+});
+}
+
+function clearErrors(){
+history=[];
+save();
+showErrors();
+}
+
+function changeLanguage(){
+settings.lang=$("language").value;
+save();
+translate();
+showErrors();
+}
+
+function saveSettings(){
+settings.snow=$("snowOn").checked;
+settings.drift=$("driftOn").checked;
+settings.speed=Number($("speed").value);
+settings.theme=$("theme").value;
+save();
+effects();
+}
+
+function effects(){
+$("snow").innerHTML="";
+document.querySelectorAll(".drift")
+.forEach(e=>e.remove());
+
+if(settings.snow){
+for(let i=0;i<45;i++){
+let f=document.createElement("span");
+f.className="flake";
+f.textContent="❄";
+f.style.left=Math.random()*100+"vw";
+f.style.fontSize=10+Math.random()*20+"px";
+f.style.opacity=.3+Math.random()*.6;
+f.style.animationDuration=
+(22-settings.speed*1.7+Math.random()*5)+"s";
+f.style.animationDelay=-Math.random()*20+"s";
+$("snow").append(f);
+}
+}
+
+if(settings.drift){
+document.querySelectorAll(".panel")
+.forEach(p=>{
+let d=document.createElement("div");
+d.className="drift";
+p.append(d);
+});
+}
+
+let themes={
+purple:"linear-gradient(135deg,#080808,#250012,#370b51,#100015)",
+red:"linear-gradient(135deg,#080808,#580010,#240000,#100000)",
+black:"linear-gradient(135deg,#050505,#222,#090909)"
+};
+
+document.body.style.backgroundImage=themes[settings.theme];
+}
+
+function resetAll(){
+if(!confirm(t("reset")+"?"))return;
+localStorage.removeItem("knowledgeData");
+location.reload();
+}
+
+$("language").value=settings.lang;
+$("snowOn").checked=settings.snow;
+$("driftOn").checked=settings.drift;
+$("speed").value=settings.speed;
+$("theme").value=settings.theme;
+
+translate();
+stats();
+effects();
+</script>
+
+</body>
+</html>
